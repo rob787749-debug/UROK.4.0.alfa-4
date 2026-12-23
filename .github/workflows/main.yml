@@ -11,14 +11,13 @@ permissions:
 
 jobs:
   build:
-    name: Build Debug APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -29,15 +28,28 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Extract project ZIP
+        shell: bash
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -type f -name "*.zip" | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ZIP archive not found"
+            exit 1
+          fi
+
+          mkdir -p extracted
+          unzip -o "$ZIP_FILE" -d extracted
+
       - name: Find Android project
         id: project
         shell: bash
         run: |
-          SETTINGS_FILE=$(find . -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) -not -path "*/.gradle/*" -not -path "*/build/*" | head -n 1)
+          SETTINGS_FILE=$(find extracted -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) -not -path "*/.gradle/*" -not -path "*/build/*" | head -n 1)
 
           if [ -z "$SETTINGS_FILE" ]; then
-            echo "Gradle settings file not found!"
-            find . -maxdepth 5 -type f
+            echo "Gradle settings file not found inside ZIP"
+            find extracted -maxdepth 6 -type f
             exit 1
           fi
 
